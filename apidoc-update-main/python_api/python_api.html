@@ -486,7 +486,6 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l3"><a class="reference internal" href="#gom-api-addons-remove-external-folder">gom.api.addons.remove_external_folder</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#gom-api-collectors-get">gom.api.collectors.get</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#gom-api-collectors-list">gom.api.collectors.list</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#gom-api-collectors-query-element-tokens">gom.api.collectors.query_element_tokens</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#gom-api-collectors-request-update">gom.api.collectors.request_update</a></li>
 </ul>
 </li>
@@ -1563,45 +1562,6 @@ collectors are registered, an empty list is returned.</p>
 <span class="p">]</span>
 </pre></div>
 </div>
-</section>
-<section id="gom-api-collectors-query-element-tokens">
-<h3>gom.api.collectors.query_element_tokens<a class="headerlink" href="#gom-api-collectors-query-element-tokens" title="Link to this heading"></a></h3>
-<dl class="py function">
-<dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">gom.api.collectors.query_element_tokens(elements:</span> <span class="pre">Any,</span> <span class="pre">attributes:</span> <span class="pre">Any,</span> <span class="pre">stage:</span> <span class="pre">int):</span> <span class="pre">Any</span></span></dt>
-<dd><p>Return token values for multiple project elements at one project stage.</p>
-<dl class="myst field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>elements</strong> (<em>Any</em>) – Resolved script element references, such as <code class="docutils literal notranslate"><span class="pre">list(gom.ElementSelection(...))</span></code>.</p></li>
-<li><p><strong>attributes</strong> (<em>Any</em>) – Scalar token paths to retrieve for every element.</p></li>
-<li><p><strong>stage</strong> (<em>int</em>) – Zero-based index of the active project stage.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>One result dictionary for every supplied element reference.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Any</p>
-</dd>
-</dl>
-</dd></dl>
-
-<p>Pass resolved script element references as <code class="docutils literal notranslate"><span class="pre">elements</span></code>, for example by calling
-<code class="docutils literal notranslate"><span class="pre">list(gom.ElementSelection(...))</span></code>. The function reads each requested token path directly in C++ and avoids one
-Python-to-application request per token and element.</p>
-<p><code class="docutils literal notranslate"><span class="pre">attributes</span></code> contains scalar TokenInterface paths. A path consists of a top-level token and optional dot-separated
-value attributes, for example <code class="docutils literal notranslate"><span class="pre">result</span></code> or <code class="docutils literal notranslate"><span class="pre">result.out_of_tolerance</span></code>. Script type attributes are also supported,
-for example <code class="docutils literal notranslate"><span class="pre">type.type</span></code> and <code class="docutils literal notranslate"><span class="pre">type.translation</span></code>. Data packages (<code class="docutils literal notranslate"><span class="pre">element.data.*</span></code>), indexed tokens, arbitrary Python
-expressions, and callable attributes are not supported.</p>
-<p><code class="docutils literal notranslate"><span class="pre">stage</span></code> is the zero-based index in the active project-stage list. An invalid stage index is a call error. Invalid
-element references and unavailable token paths do not fail the complete call. The returned list preserves the input
-element order; each row contains:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">element</span></code> — The corresponding script element reference.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">values</span></code> — A dictionary of successfully resolved token paths and values.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">errors</span></code> — A dictionary mapping unavailable token paths to a machine-readable error code.</p></li>
-</ul>
 </section>
 <section id="gom-api-collectors-request-update">
 <h3>gom.api.collectors.request_update<a class="headerlink" href="#gom-api-collectors-request-update" title="Link to this heading"></a></h3>
@@ -11145,7 +11105,7 @@ in the UI until the scope is left again.</p>
   <div class="footer">
     <a href="https://imprint.gom.com" target="_blank" rel="noopener noreferrer">Imprint</a>
   </div>
-  <jinja2.runtime.BlockReference object at 0x7df8bee9c130>
+  <jinja2.runtime.BlockReference object at 0x7a4a5bcf1fd0>
 
 
 </footer>
