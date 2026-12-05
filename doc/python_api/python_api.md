@@ -469,38 +469,6 @@ collectors are registered, an empty list is returned.
 ]
 ```
 
-### gom.api.collectors.query_element_tokens
-
-```{py:function} gom.api.collectors.query_element_tokens(elements: Any, attributes: Any, stage: int): Any
-
-Return token values for multiple project elements at one project stage.
-:param elements: Resolved script element references, such as `list(gom.ElementSelection(...))`.
-:type elements: Any
-:param attributes: Scalar token paths to retrieve for every element.
-:type attributes: Any
-:param stage: Zero-based index of the active project stage.
-:type stage: int
-:return: One result dictionary for every supplied element reference.
-:rtype: Any
-```
-
-Pass resolved script element references as `elements`, for example by calling
-`list(gom.ElementSelection(...))`. The function reads each requested token path directly in C++ and avoids one
-Python-to-application request per token and element.
-
-`attributes` contains scalar TokenInterface paths. A path consists of a top-level token and optional dot-separated
-value attributes, for example `result` or `result.out_of_tolerance`. Script type attributes are also supported,
-for example `type.type` and `type.translation`. Data packages (`element.data.*`), indexed tokens, arbitrary Python
-expressions, and callable attributes are not supported.
-
-`stage` is the zero-based index in the active project-stage list. An invalid stage index is a call error. Invalid
-element references and unavailable token paths do not fail the complete call. The returned list preserves the input
-element order; each row contains:
-
-- `element` — The corresponding script element reference.
-- `values` — A dictionary of successfully resolved token paths and values.
-- `errors` — A dictionary mapping unavailable token paths to a machine-readable error code.
-
 ### gom.api.collectors.request_update
 
 ```{py:function} gom.api.collectors.request_update(id: str): dict
