@@ -648,11 +648,9 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-customcanvas">gom.api.extensions.views.CustomCanvas</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-customdataview">gom.api.extensions.views.CustomDataView</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-customeditor">gom.api.extensions.views.CustomEditor</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-customutilityview">gom.api.extensions.views.CustomUtilityView</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-customview">gom.api.extensions.views.CustomView</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-scriptedcanvas">gom.api.extensions.views.ScriptedCanvas</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-scriptededitor">gom.api.extensions.views.ScriptedEditor</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-scriptedutilityview">gom.api.extensions.views.ScriptedUtilityView</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-views-scriptedview">gom.api.extensions.views.ScriptedView</a></li>
 </ul>
 </li>
@@ -6319,9 +6317,7 @@ A C++ bridge (Qt QWebChannel) connects them via WebSocket-based JSON serialisati
 JavaScript <code class="docutils literal notranslate"><span class="pre">render(canvas,</span> <span class="pre">ctx)</span></code> function on an HTML5 <code class="docutils literal notranslate"><span class="pre">&lt;canvas&gt;</span></code> element.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">CustomEditor</span></code>  — editor widget in the AppExplorer when selecting an AppContent
 item; backed by an NPM bundle with automatic loading and saving of App Content files.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CustomUtilityView</span></code> — view in the main application window; backed by an NPM
-bundle without built-in content management. This concept is under development and might be
-subject to heavy changes in the future.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CustomDataView</span></code> — view for displaying custom data sourced from <code class="docutils literal notranslate"><span class="pre">CustomDataCollectors</span></code>.</p></li>
 </ul>
 <p>All three inherit from the abstract <code class="docutils literal notranslate"><span class="pre">CustomView</span></code> base class, which should not be
 instantiated directly.</p>
@@ -6336,7 +6332,7 @@ and registers the contributions with the ZEISS INSPECT application.</p></li>
 <li><p>When the user opens the custom view, the C++ host creates an embedded browser
 (Chromium-based), injects the JavaScript bridge infrastructure, and — depending
 on the view type — either loads a plain renderer script (Canvas) or an NPM
-bundle (Editor / Utility).</p></li>
+bundle (Editor / DataView).</p></li>
 <li><p>The JavaScript code can call any Python function exposed via <code class="docutils literal notranslate"><span class="pre">functions</span></code>
 through the <code class="docutils literal notranslate"><span class="pre">gom.bridge</span></code> object. All calls are asynchronous and return
 JavaScript Promises.</p></li>
@@ -6999,97 +6995,11 @@ content provider. Project properties use DataTypes.JSON for transport, not for p
 <p>Prepare editor data from app files or native project content properties.</p>
 </section>
 </section>
-<section id="gom-api-extensions-views-customutilityview">
-<h4>gom.api.extensions.views.CustomUtilityView<a class="headerlink" href="#gom-api-extensions-views-customutilityview" title="Link to this heading"></a></h4>
-<p>Custom utility view for general-purpose panels</p>
-<p>A <code class="docutils literal notranslate"><span class="pre">CustomUtilityView</span></code> creates a generic utility panel — such as a dashboard, data
-inspector, image viewer, or any interactive widget — inside the ZEISS INSPECT application.
-Like <code class="docutils literal notranslate"><span class="pre">CustomEditor</span></code>, it is backed by an NPM bundle (required), but it does <strong>not</strong>
-provide built-in App Content file management. All data flow is manual, driven by the
-<code class="docutils literal notranslate"><span class="pre">functions</span></code> mechanism inherited from <code class="docutils literal notranslate"><span class="pre">CustomView</span></code>.</p>
-<p><strong>View types overview</strong></p>
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>View type</p></th>
-<th class="head"><p>Placement in the application</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CustomCanvas</span></code></p></td>
-<td><p>Widget of a <code class="docutils literal notranslate"><span class="pre">UserDefinedDialog</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CustomEditor</span></code></p></td>
-<td><p>Editor widget in the AppExplorer when selecting an AppContent item</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CustomUtilityView</span></code></p></td>
-<td><p>View in the main application window</p></td>
-</tr>
-</tbody>
-</table>
-<p><strong>Example</strong></p>
-<div class="literal-block-wrapper docutils container" id="id12">
-<div class="code-block-caption"><span class="caption-text">Plotly-based data visualization utility</span><a class="headerlink" href="#id12" title="Link to this code"></a></div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gom</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">gom.api.extensions.views</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">gom</span><span class="w"> </span><span class="kn">import</span> <span class="n">apicontribution</span>
-
-<span class="nd">@apicontribution</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">PlotlyViewer</span><span class="p">(</span><span class="n">gom</span><span class="o">.</span><span class="n">api</span><span class="o">.</span><span class="n">extensions</span><span class="o">.</span><span class="n">views</span><span class="o">.</span><span class="n">CustomUtilityView</span><span class="p">):</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-            <span class="nb">id</span><span class="o">=</span><span class="s1">'com.example.plotly_viewer'</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="s1">'Plotly Data Viewer'</span><span class="p">,</span>
-            <span class="n">bundle</span><span class="o">=</span><span class="s1">'npms/plotly_viewer.js'</span><span class="p">,</span>
-            <span class="n">stylesheet</span><span class="o">=</span><span class="s1">'styles/plotly.css'</span><span class="p">,</span>
-            <span class="n">functions</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">get_measurement_data</span><span class="p">],</span>
-            <span class="n">signals</span><span class="o">=</span><span class="p">[</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">Signal</span><span class="o">.</span><span class="n">DATA_CHANGED</span><span class="p">,</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">Signal</span><span class="o">.</span><span class="n">SELECTION_CHANGED</span><span class="p">,</span>
-            <span class="p">],</span>
-        <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_measurement_data</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="c1"># Fetch data from ZEISS INSPECT project</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s1">'x'</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="s1">'y'</span><span class="p">:</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">30</span><span class="p">]}</span>
-
-<span class="n">gom</span><span class="o">.</span><span class="n">run_api</span><span class="p">()</span>
-</pre></div>
-</div>
-</div>
-<p>The JavaScript bundle renders into a <code class="docutils literal notranslate"><span class="pre">&lt;div</span> <span class="pre">id=&quot;root&quot;&gt;</span></code> element and can call
-<code class="docutils literal notranslate"><span class="pre">gom.bridge.get_measurement_data()</span></code> to fetch data from the Python service.
-System signals are received as <code class="docutils literal notranslate"><span class="pre">CustomEvent</span></code>s on <code class="docutils literal notranslate"><span class="pre">window</span></code> just like in the
-other view types.</p>
-<section id="gom-api-extensions-views-customutilityview-init">
-<h5>gom.api.extensions.views.CustomUtilityView.<strong>init</strong><a class="headerlink" href="#gom-api-extensions-views-customutilityview-init" title="Link to this heading"></a></h5>
-<dl class="py function">
-<dt class="sig sig-object py">
-<span class="sig-name descname"><span class="pre">gom.api.extensions.views.CustomUtilityView.__init__(self:</span> <span class="pre">Any,</span> <span class="pre">id:</span> <span class="pre">str,</span> <span class="pre">description:</span> <span class="pre">str,</span> <span class="pre">bundle:</span> <span class="pre">str,</span> <span class="pre">stylesheet:</span> <span class="pre">str,</span> <span class="pre">functions:</span> <span class="pre">List[Any],</span> <span class="pre">signals:</span> <span class="pre">List[str],</span> <span class="pre">properties:</span> <span class="pre">Dict[str,</span> <span class="pre">Any]):</span> <span class="pre">None</span></span></dt>
-<dd><dl class="myst field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>id</strong> (<em>str</em>) – Globally unique custom view id string. (REQUIRED)</p></li>
-<li><p><strong>description</strong> (<em>str</em>) – Human readable name, will appear in menus etc. (REQUIRED)</p></li>
-<li><p><strong>bundle</strong> (<em>str</em>) – Packages NPM bundle this custom view related on. (REQUIRED)</p></li>
-<li><p><strong>stylesheet</strong> (<em>str</em>) – Path to the CSS stylesheet for this editor. (OPTIONAL, default: “”)</p></li>
-<li><p><strong>functions</strong> (<em>List</em><em>[</em><em>Any</em><em>]</em>) – List of functions that can be called by the JavaScript renderer. (OPTIONAL, default: [])</p></li>
-<li><p><strong>signals</strong> (<em>List</em><em>[</em><em>str</em><em>]</em>) – List of signals that can be emitted by the JavaScript renderer. (OPTIONAL, default: [])</p></li>
-<li><p><strong>properties</strong> (<em>Dict</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em>) – Additional properties. (OPTIONAL, default: {})</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<p>Constructor</p>
-</section>
-</section>
 <section id="gom-api-extensions-views-customview">
 <h4>gom.api.extensions.views.CustomView<a class="headerlink" href="#gom-api-extensions-views-customview" title="Link to this heading"></a></h4>
 <p>Abstract base class for all custom view types</p>
 <p><code class="docutils literal notranslate"><span class="pre">CustomView</span></code> defines the common interface shared by <code class="docutils literal notranslate"><span class="pre">CustomCanvas</span></code>, <code class="docutils literal notranslate"><span class="pre">CustomEditor</span></code>
-and <code class="docutils literal notranslate"><span class="pre">CustomUtilityView</span></code>. It manages the registration of the view with the ZEISS
+and <code class="docutils literal notranslate"><span class="pre">CustomDataView</span></code>. It manages the registration of the view with the ZEISS
 INSPECT contribution system, wires up callable Python functions for the JavaScript
 bridge, and connects system signals.</p>
 <p><strong>Do not instantiate this class directly.</strong> Derive from one of the concrete
@@ -7104,10 +7014,10 @@ subclasses instead.</p>
     }
     class CustomCanvas
     class CustomEditor
-    class CustomUtilityView
+    class CustomDataView
     CustomView &lt;|-- CustomCanvas
     CustomView &lt;|-- CustomEditor
-    CustomView &lt;|-- CustomUtilityView
+    CustomView &lt;|-- CustomDataView
     </pre><p><strong>Events</strong></p>
 <p>The <code class="docutils literal notranslate"><span class="pre">event()</span></code> method is called whenever the JavaScript renderer emits an event
 via <code class="docutils literal notranslate"><span class="pre">gom.emitEvent(name,</span> <span class="pre">data)</span></code>. Override it in your subclass to react to
@@ -7149,7 +7059,7 @@ subscribe. When a signal fires, it is forwarded to the JavaScript renderer as a
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>id</strong> (<em>str</em>) – Globally unique custom view id string (REQUIRED)</p></li>
-<li><p><strong>viewtype</strong> (<em>str</em>) – Type of the custom view. Supported values are ‘canvas’, ‘editor’ and ‘utility’. (REQUIRED)</p></li>
+<li><p><strong>viewtype</strong> (<em>str</em>) – Type of the custom view. Supported values are ‘canvas’, ‘editor’ and ‘data’. (REQUIRED)</p></li>
 <li><p><strong>description</strong> (<em>str</em>) – Human readable name, will appear in menus etc. (REQUIRED)</p></li>
 <li><p><strong>functions</strong> (<em>List</em><em>[</em><em>Any</em><em>]</em>) – List of functions that can be called by the JavaScript renderer (OPTIONAL, default: []).</p></li>
 <li><p><strong>properties</strong> (<em>Dict</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em>) – Additional properties (OPTIONAL, default: {}).</p></li>
@@ -7222,10 +7132,6 @@ subscribe. When a signal fires, it is forwarded to the JavaScript renderer as a
 <section id="gom-api-extensions-views-scriptededitor">
 <h4>gom.api.extensions.views.ScriptedEditor<a class="headerlink" href="#gom-api-extensions-views-scriptededitor" title="Link to this heading"></a></h4>
 <p>Deprecated alias for <code class="docutils literal notranslate"><span class="pre">CustomEditor</span></code>. Use <code class="docutils literal notranslate"><span class="pre">CustomEditor</span></code> instead.</p>
-</section>
-<section id="gom-api-extensions-views-scriptedutilityview">
-<h4>gom.api.extensions.views.ScriptedUtilityView<a class="headerlink" href="#gom-api-extensions-views-scriptedutilityview" title="Link to this heading"></a></h4>
-<p>Deprecated alias for <code class="docutils literal notranslate"><span class="pre">CustomUtilityView</span></code>. Use <code class="docutils literal notranslate"><span class="pre">CustomUtilityView</span></code> instead.</p>
 </section>
 <section id="gom-api-extensions-views-scriptedview">
 <h4>gom.api.extensions.views.ScriptedView<a class="headerlink" href="#gom-api-extensions-views-scriptedview" title="Link to this heading"></a></h4>
@@ -9699,6 +9605,71 @@ type of the setting. For example, a <code class="docutils literal notranslate"><
 0 will lead to a float settings type.</p>
 <p>Special non basic types are specified via the <code class="docutils literal notranslate"><span class="pre">type</span></code> field explicitly. For example, the file selector is configured
 if the <code class="docutils literal notranslate"><span class="pre">type</span></code> field has been set to <code class="docutils literal notranslate"><span class="pre">file</span></code>.</p>
+<p>The settings editor serializes the documented attributes and adjusts unsupported metadata automatically.</p>
+<p><strong>Display-only separators</strong></p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;separator&quot;</span></code> to insert a horizontal separator between settings in the same preferences group. The
+required <code class="docutils literal notranslate"><span class="pre">name</span></code> is a unique layout identifier, not a value key. The optional <code class="docutils literal notranslate"><span class="pre">description</span></code> is shown as a heading and
+supports the same string or translatable-object representation as other setting descriptions; omit it or use an
+empty string for an unlabeled separator. Entry order follows the settings array within each parent group, and
+<code class="docutils literal notranslate"><span class="pre">visible:</span> <span class="pre">false</span></code> hides the separator. Separators are omitted from <code class="docutils literal notranslate"><span class="pre">gom.api.settings.list</span></code>; <code class="docutils literal notranslate"><span class="pre">gom.api.settings.get</span></code> and
+<code class="docutils literal notranslate"><span class="pre">set</span></code> do not accept them.</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"database.connection_separator"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"separator"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Connection"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"connection"</span><span class="p">,</span><span class="w"> </span><span class="nt">"translatable"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><strong>Widget presentation</strong></p>
+<p>Some settings may have specific widget presentations defined to alter their appearance in the Preferences dialog.
+A widget presentation can be specified using the <code class="docutils literal notranslate"><span class="pre">&quot;widget&quot;</span></code> field.</p>
+<p>Available widget types:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">checkbox</span></code>: Displays a boolean setting as a checkbox</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">slider</span></code>: Displays a bounded integer or decimal setting as a slider</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">combo</span></code>: Displays a choice setting as a combo box</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">radio_vertical</span></code>: Displays a choice setting as a vertical group of radio buttons</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">radio_horizontal</span></code>: Displays a choice setting as a horizontal group of radio buttons</p></li>
+</ul>
+<p>The slider presentation is opt-in and leaves the setting’s numeric configuration type and <code class="docutils literal notranslate"><span class="pre">gom.api.settings.get</span></code> /
+<code class="docutils literal notranslate"><span class="pre">set</span></code> values unchanged. It requires explicit finite <code class="docutils literal notranslate"><span class="pre">minimum</span></code> and <code class="docutils literal notranslate"><span class="pre">maximum</span></code> values, with <code class="docutils literal notranslate"><span class="pre">minimum</span> <span class="pre">&lt;</span> <span class="pre">maximum</span></code>, a
+positive <code class="docutils literal notranslate"><span class="pre">step</span></code>, and an integer <code class="docutils literal notranslate"><span class="pre">digits</span></code> value from 0 through 15. Bounds and step must be exactly representable at
+the declared precision and fit the slider’s signed 32-bit range; the default must be on a step increment from the
+minimum or equal to the maximum. The decimal scale is <code class="docutils literal notranslate"><span class="pre">10</span> <span class="pre">**</span> <span class="pre">digits</span></code>, and the step controls keyboard increments.
+Values between increments remain selectable when they fit the declared precision. Existing in-range values that
+are representable at the declared precision are not rounded to the step merely by opening or applying preferences.</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"quality.threshold"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Threshold"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"minimum"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"maximum"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"step"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"digits"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"widget"</span><span class="p">:</span><span class="w"> </span><span class="s2">"slider"</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><strong>Choice settings</strong></p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;choice&quot;</span></code> with a string <code class="docutils literal notranslate"><span class="pre">value</span></code> containing the default choice ID and a non-empty <code class="docutils literal notranslate"><span class="pre">choices</span></code> array.
+Each choice has a unique, stable string <code class="docutils literal notranslate"><span class="pre">id</span></code> and a <code class="docutils literal notranslate"><span class="pre">label</span></code>, which may be a string or a translatable object with
+<code class="docutils literal notranslate"><span class="pre">text</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">translatable</span></code> fields. The default presentation is a combo box; <code class="docutils literal notranslate"><span class="pre">widget:</span> <span class="pre">&quot;radio_vertical&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">widget:</span> <span class="pre">&quot;radio_horizontal&quot;</span></code> select the corresponding radio-button arrangement. <code class="docutils literal notranslate"><span class="pre">gom.api.settings.get</span></code> and <code class="docutils literal notranslate"><span class="pre">set</span></code>
+use the choice ID, never the displayed label or an internal list index. A set to an undeclared ID raises an error.
+If an app removes a choice that is already saved, the saved ID is preserved and shown as unavailable until the user
+selects a declared choice.</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"database.type"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Database type"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"choice"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"local"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"choices"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"local"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Local"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"db_local"</span><span class="p">,</span><span class="w"> </span><span class="nt">"translatable"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"remote"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Remote"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"db_remote"</span><span class="p">,</span><span class="w"> </span><span class="nt">"translatable"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
 <p><strong>File selector</strong></p>
 <p>The file selector provides a <code class="docutils literal notranslate"><span class="pre">mode</span></code> attribute in addition to the standard settings entry attributes. The <code class="docutils literal notranslate"><span class="pre">mode</span></code>
 attribute determines what kind of files or directories can be selected.</p>
@@ -9712,6 +9683,29 @@ attribute determines what kind of files or directories can be selected.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">save_dir</span></code>: Existing directory with writing permissions</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">exec</span></code>: Existing executable file</p></li>
 </ul>
+<p>A file setting may optionally define <code class="docutils literal notranslate"><span class="pre">filters</span></code>, a non-empty array of objects with a <code class="docutils literal notranslate"><span class="pre">label</span></code> and a non-empty
+<code class="docutils literal notranslate"><span class="pre">patterns</span></code> array. Labels may be plain strings or translatable objects with <code class="docutils literal notranslate"><span class="pre">text</span></code>, <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">translatable</span></code>; missing
+translations fall back to the source text. Patterns are not translated and must be <code class="docutils literal notranslate"><span class="pre">*</span></code> or simple extension globs
+such as <code class="docutils literal notranslate"><span class="pre">*.mdb</span></code> and <code class="docutils literal notranslate"><span class="pre">*.accdb</span></code>. Multiple patterns in one filter are shown together. No all-files filter is added
+automatically; use an explicit <code class="docutils literal notranslate"><span class="pre">*</span></code> pattern to offer one. Filters are supported for <code class="docutils literal notranslate"><span class="pre">any</span></code>, <code class="docutils literal notranslate"><span class="pre">new</span></code>, <code class="docutils literal notranslate"><span class="pre">load_file</span></code>,
+<code class="docutils literal notranslate"><span class="pre">load_files</span></code>, <code class="docutils literal notranslate"><span class="pre">save_file</span></code> and <code class="docutils literal notranslate"><span class="pre">exec</span></code>, but not for directory modes. The <code class="docutils literal notranslate"><span class="pre">mode</span></code> must be explicitly specified when
+filters are present.</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"database.file"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Database file"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"file"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"load_file"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Database files"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"database_files"</span><span class="p">,</span><span class="w"> </span><span class="nt">"translatable"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
+<span class="w">     </span><span class="nt">"patterns"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"*.mdb"</span><span class="p">,</span><span class="w"> </span><span class="s2">"*.accdb"</span><span class="p">]}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Filters only affect the browse dialog. They do not validate typed or pasted paths, values passed through
+<code class="docutils literal notranslate"><span class="pre">gom.api.settings.set</span></code>, file existence, or extensions after selection. Omitting <code class="docutils literal notranslate"><span class="pre">filters</span></code> preserves the existing
+file-picker behavior.</p>
 <section id="gom-api-settings-get">
 <h3>gom.api.settings.get<a class="headerlink" href="#gom-api-settings-get" title="Link to this heading"></a></h3>
 <dl class="py function">
@@ -9735,7 +9729,7 @@ attribute determines what kind of files or directories can be selected.</p>
 </dd></dl>
 
 <p>This function reads a value from the application settings. The value is referenced by a key. Supported value types
-are integer, double, string and bool.</p>
+are integer, double, string, bool and choice IDs. Choice settings return their stable string IDs.</p>
 <p><strong>Example</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">w</span> <span class="o">=</span> <span class="n">gom</span><span class="o">.</span><span class="n">api</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span> <span class="p">(</span><span class="s1">'dialog.width'</span><span class="p">)</span>
 <span class="n">h</span> <span class="o">=</span> <span class="n">gom</span><span class="o">.</span><span class="n">api</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span> <span class="p">(</span><span class="s1">'dialog.height'</span><span class="p">)</span>
@@ -9810,11 +9804,14 @@ These keys are the same configuration keys are used in the <code class="docutils
 <li><p><strong>value</strong> (<em>Any</em>) – Value to be written</p></li>
 </ul>
 </dd>
+<dt class="field-odd">Throws<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Exception if the key does not exist or a choice ID is not declared by the app.</p>
+</dd>
 </dl>
 </dd></dl>
 
 <p>This function writes a value into the application settings. The value is referenced by a key. Supported value types
-are integer, double, string and bool.</p>
+are integer, double, string, bool and choice IDs. Choice settings accept only IDs declared in the app manifest.</p>
 <p><strong>Example</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">gom</span><span class="o">.</span><span class="n">api</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">set</span> <span class="p">(</span><span class="s1">'dialog.width'</span><span class="p">,</span> <span class="mi">640</span><span class="p">)</span>
 <span class="n">gom</span><span class="o">.</span><span class="n">api</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">set</span> <span class="p">(</span><span class="s1">'dialog.height'</span><span class="p">,</span> <span class="mi">480</span><span class="p">)</span>
@@ -9830,8 +9827,8 @@ are integer, double, string and bool.</p>
 <p>This class is used to define a custom edit dialog for Smart Principle.</p>
 <p><strong>Implementation</strong></p>
 <p>A very simple example for a custom view API contribution can look like this:</p>
-<div class="literal-block-wrapper docutils container" id="id13">
-<div class="code-block-caption"><span class="caption-text">Example of a simple custom edit dialog</span><a class="headerlink" href="#id13" title="Link to this code"></a></div>
+<div class="literal-block-wrapper docutils container" id="id12">
+<div class="code-block-caption"><span class="caption-text">Example of a simple custom edit dialog</span><a class="headerlink" href="#id12" title="Link to this code"></a></div>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gom</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">gom.api.dialog</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">gom.api.smart_principle</span>
@@ -11105,7 +11102,7 @@ in the UI until the scope is left again.</p>
   <div class="footer">
     <a href="https://imprint.gom.com" target="_blank" rel="noopener noreferrer">Imprint</a>
   </div>
-  <jinja2.runtime.BlockReference object at 0x7eef6d0eb070>
+  <jinja2.runtime.BlockReference object at 0x71adbda609f0>
 
 
 </footer>
