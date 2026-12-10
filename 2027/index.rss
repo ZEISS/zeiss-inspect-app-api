@@ -4,8 +4,21 @@
     <title>ZEISS INSPECT 2027 App Development Documentation News</title>
     <link>https://zeiss.github.io/zeiss-inspect-app-api/2027/</link>
     <description></description>
-    <lastBuildDate>Tue, 01 Dec 2026 15:20:03 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 10 Dec 2026 10:34:55 GMT</lastBuildDate>
     <generator>sphinxcontrib-newsfeed</generator>
+    <item>
+      <title>Custom Diagrams in ZEISS INSPECT 2027</title>
+      <link>https://zeiss.github.io/zeiss-inspect-app-api/2027/news/20261208-custom-diagrams.html</link>
+      <description>&lt;div class="compound"&gt;
+&lt;p&gt;ZEISS INSPECT 2027 introduces &lt;strong&gt;custom diagrams&lt;/strong&gt; as the successor to scripted diagrams. They give Apps more flexibility to visualize data from custom actual and nominal elements, with options for interactive views.&lt;/p&gt;
+&lt;p&gt;&lt;img alt="Custom diagrams with element and point-cloud overlays" src="../_images/custom_diagrams.png" /&gt;&lt;/p&gt;
+&lt;p&gt;The diagram API supports the built-in SVG renderer as well as custom renderer implementations. Overlays can connect diagram regions or points with project elements, enabling interactions such as selecting related measurement data.&lt;/p&gt;
+&lt;p&gt;Get started with the &lt;a class="reference internal" href="../howtos/using_custom_diagrams/using_custom_diagrams.html"&gt;&lt;span class="std std-doc"&gt;Using Custom Diagrams&lt;/span&gt;&lt;/a&gt; guide. Custom diagrams use &lt;a class="reference internal" href="../howtos/custom_elements/custom_nominals_actuals.html"&gt;&lt;span class="std std-doc"&gt;custom actual/nominal elements&lt;/span&gt;&lt;/a&gt; as data sources. For class details, see the &lt;a class="reference internal" href="../python_api/python_api.html#gom-api-extensions-diagrams-customdiagram"&gt;&lt;span class="std std-ref"&gt;CustomDiagram&lt;/span&gt;&lt;/a&gt; and &lt;a class="reference internal" href="../python_api/python_api.html#gom-api-extensions-diagrams-svgdiagram"&gt;&lt;span class="std std-ref"&gt;SVGDiagram&lt;/span&gt;&lt;/a&gt; API references, and explore the &lt;a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/tree/main/AppExamples/custom_diagrams"&gt;custom diagram examples&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+</description>
+      <guid>https://zeiss.github.io/zeiss-inspect-app-api/2027/news/20261208-custom-diagrams.html</guid>
+      <pubDate>Tue, 08 Dec 2026 11:00:00 GMT</pubDate>
+    </item>
     <item>
       <title>Custom Elements in ZEISS INSPECT 2027</title>
       <link>https://zeiss.github.io/zeiss-inspect-app-api/2027/news/20261127-custom-elements.html</link>
