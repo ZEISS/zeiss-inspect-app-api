@@ -5161,7 +5161,9 @@ instantiated directly.
 
 - ``gom.bridge.<function_name>(args)`` — call a Python function exposed via
   ``functions``. Returns a ``Promise`` that resolves with the Python return
-  value (dicts become JS objects, lists become arrays, etc.).
+  value (dicts become JS objects, lists become arrays, etc.). A Python or
+  bridge-call failure rejects with a ``GomBridgeError``; handle rejected calls
+  rather than allowing them to become unhandled promise rejections.
 - ``gom.emitEvent(name, data)`` — emit a custom event to be received by the
   Python ``event()`` method. The return value of ``event()`` is sent back to
   JavaScript as a ``<name>_response`` event.
@@ -5425,12 +5427,11 @@ Constructor
 
 #### gom.api.extensions.views.CustomDataView
 
-Composite data view containing multiple collector-backed data views
+JavaScript-backed custom data view
 
-`CustomDataView` is a JavaScript-backed view that combines data from one or
-more `CustomDataCollector` contributions. It owns the HTML page and the
-JavaScript bundle, while `collectors` defines the collector ids whose data is
-provided to that bundle.
+`CustomDataView` owns the HTML page and JavaScript bundle. It can consume
+data from `CustomDataCollector` contributions, or use bridge functions for
+on-demand data access without collectors.
 
 **Resource paths**
 
@@ -5444,12 +5445,22 @@ path.
 
 Each entry in `collectors` is the id of a `CustomDataCollector`. Each
 collector is collected and cached once. The collector id is sent as `id` in
-the JavaScript event payload.
+the JavaScript event payload. An empty collector list is valid for views
+whose data is fetched through `functions` and `gom.bridge`.
 
 The optional `preprocess_data(data)` callable is shared by all
 entries. If it is not provided, the cached collector data is forwarded
 unchanged. Returning a value from the callable replaces the data sent to the
 JavaScript bundle.
+
+In custom data view grids, cells normally use cell-scoped ``window``,
+``document``, and ``globalThis`` objects. Component libraries that require
+native DOM identity and global bindings, such as Lit-based libraries, can
+opt in with ``properties={'requires_native_dom': True}``. The host
+then provides the native WebEngine document and global realm, temporarily
+mapping ``document.getElementById('root')`` to the cell root while the
+bundle initializes. ``window`` and the bridge remain cell-scoped. Capture
+the root during initialization before using asynchronous rendering.
 
 **Example**
 
@@ -5644,7 +5655,7 @@ structure may change. Views without this opt-in remain unaffected.
 :type description: str
 :param bundle: JavaScript bundle relative to the app's `scripts/` directory. (REQUIRED)
 :type bundle: str
-:param collectors: List of custom data collector ids used by the view. (REQUIRED)
+:param collectors: List of custom data collector ids used by the view; may be empty for bridge-only views. (REQUIRED)
 :type collectors: List[str]
 :param stylesheet: Optional CSS path relative to the app's `scripts/` directory. (OPTIONAL, default: "")
 :type stylesheet: str
