@@ -469,38 +469,6 @@ collectors are registered, an empty list is returned.
 ]
 ```
 
-### gom.api.collectors.query_element_tokens
-
-```{py:function} gom.api.collectors.query_element_tokens(elements: Any, attributes: Any, stage: int): Any
-
-Return token values for multiple project elements at one project stage.
-:param elements: Resolved script element references, such as `list(gom.ElementSelection(...))`.
-:type elements: Any
-:param attributes: Scalar token paths to retrieve for every element.
-:type attributes: Any
-:param stage: Zero-based index of the active project stage.
-:type stage: int
-:return: One result dictionary for every supplied element reference.
-:rtype: Any
-```
-
-Pass resolved script element references as `elements`, for example by calling
-`list(gom.ElementSelection(...))`. The function reads each requested token path directly in C++ and avoids one
-Python-to-application request per token and element.
-
-`attributes` contains scalar TokenInterface paths. A path consists of a top-level token and optional dot-separated
-value attributes, for example `result` or `result.out_of_tolerance`. Script type attributes are also supported,
-for example `type.type` and `type.translation`. Data packages (`element.data.*`), indexed tokens, arbitrary Python
-expressions, and callable attributes are not supported.
-
-`stage` is the zero-based index in the active project-stage list. An invalid stage index is a call error. Invalid
-element references and unavailable token paths do not fail the complete call. The returned list preserves the input
-element order; each row contains:
-
-- `element` — The corresponding script element reference.
-- `values` — A dictionary of successfully resolved token paths and values.
-- `errors` — A dictionary mapping unavailable token paths to a machine-readable error code.
-
 ### gom.api.collectors.request_update
 
 ```{py:function} gom.api.collectors.request_update(id: str): dict
@@ -5165,9 +5133,7 @@ flowchart LR
   JavaScript ``render(canvas, ctx)`` function on an HTML5 ``<canvas>`` element.
 - `CustomEditor`  — editor widget in the AppExplorer when selecting an AppContent
   item; backed by an NPM bundle with automatic loading and saving of App Content files.
-- `CustomUtilityView` — view in the main application window; backed by an NPM
-  bundle without built-in content management. This concept is under development and might be
-  subject to heavy changes in the future.
+- `CustomDataView` — view for displaying custom data sourced from `CustomDataCollectors`.
 
 All three inherit from the abstract `CustomView` base class, which should not be
 instantiated directly.
@@ -5183,7 +5149,7 @@ instantiated directly.
 4. When the user opens the custom view, the C++ host creates an embedded browser
    (Chromium-based), injects the JavaScript bridge infrastructure, and — depending
    on the view type — either loads a plain renderer script (Canvas) or an NPM
-   bundle (Editor / Utility).
+   bundle (Editor / DataView).
 5. The JavaScript code can call any Python function exposed via ``functions``
    through the ``gom.bridge`` object. All calls are asynchronous and return
    JavaScript Promises.
@@ -5195,7 +5161,9 @@ instantiated directly.
 
 - ``gom.bridge.<function_name>(args)`` — call a Python function exposed via
   ``functions``. Returns a ``Promise`` that resolves with the Python return
-  value (dicts become JS objects, lists become arrays, etc.).
+  value (dicts become JS objects, lists become arrays, etc.). A Python or
+  bridge-call failure rejects with a ``GomBridgeError``; handle rejected calls
+  rather than allowing them to become unhandled promise rejections.
 - ``gom.emitEvent(name, data)`` — emit a custom event to be received by the
   Python ``event()`` method. The return value of ``event()`` is sent back to
   JavaScript as a ``<name>_response`` event.
@@ -5459,12 +5427,11 @@ Constructor
 
 #### gom.api.extensions.views.CustomDataView
 
-Composite data view containing multiple collector-backed data views
+JavaScript-backed custom data view
 
-`CustomDataView` is a JavaScript-backed view that combines data from one or
-more `CustomDataCollector` contributions. It owns the HTML page and the
-JavaScript bundle, while `collectors` defines the collector ids whose data is
-provided to that bundle.
+`CustomDataView` owns the HTML page and JavaScript bundle. It can consume
+data from `CustomDataCollector` contributions, or use bridge functions for
+on-demand data access without collectors.
 
 **Resource paths**
 
@@ -5478,12 +5445,22 @@ path.
 
 Each entry in `collectors` is the id of a `CustomDataCollector`. Each
 collector is collected and cached once. The collector id is sent as `id` in
-the JavaScript event payload.
+the JavaScript event payload. An empty collector list is valid for views
+whose data is fetched through `functions` and `gom.bridge`.
 
 The optional `preprocess_data(data)` callable is shared by all
 entries. If it is not provided, the cached collector data is forwarded
 unchanged. Returning a value from the callable replaces the data sent to the
 JavaScript bundle.
+
+In custom data view grids, cells normally use cell-scoped ``window``,
+``document``, and ``globalThis`` objects. Component libraries that require
+native DOM identity and global bindings, such as Lit-based libraries, can
+opt in with ``properties={'requires_native_dom': True}``. The host
+then provides the native WebEngine document and global realm, temporarily
+mapping ``document.getElementById('root')`` to the cell root while the
+bundle initializes. ``window`` and the bridge remain cell-scoped. Capture
+the root during initialization before using asynchronous rendering.
 
 **Example**
 
@@ -5678,7 +5655,7 @@ structure may change. Views without this opt-in remain unaffected.
 :type description: str
 :param bundle: JavaScript bundle relative to the app's `scripts/` directory. (REQUIRED)
 :type bundle: str
-:param collectors: List of custom data collector ids used by the view. (REQUIRED)
+:param collectors: List of custom data collector ids used by the view; may be empty for bridge-only views. (REQUIRED)
 :type collectors: List[str]
 :param stylesheet: Optional CSS path relative to the app's `scripts/` directory. (OPTIONAL, default: "")
 :type stylesheet: str
@@ -5877,90 +5854,12 @@ Determine the loading type for each app content file.
 
 Prepare editor data from app files or native project content properties.
 
-#### gom.api.extensions.views.CustomUtilityView
-
-Custom utility view for general-purpose panels
-
-A ``CustomUtilityView`` creates a generic utility panel — such as a dashboard, data
-inspector, image viewer, or any interactive widget — inside the ZEISS INSPECT application.
-Like ``CustomEditor``, it is backed by an NPM bundle (required), but it does **not**
-provide built-in App Content file management. All data flow is manual, driven by the
-``functions`` mechanism inherited from ``CustomView``.
-
-**View types overview**
-
-| View type | Placement in the application |
-|---|---|
-| ``CustomCanvas`` | Widget of a ``UserDefinedDialog`` |
-| ``CustomEditor`` | Editor widget in the AppExplorer when selecting an AppContent item |
-| ``CustomUtilityView`` | View in the main application window |
-
-**Example**
-
-```{code-block} python
-:caption: Plotly-based data visualization utility
-
-import gom
-import gom.api.extensions.views
-
-from gom import apicontribution
-
-@apicontribution
-class PlotlyViewer(gom.api.extensions.views.CustomUtilityView):
-
-    def __init__(self):
-        super().__init__(
-            id='com.example.plotly_viewer',
-            description='Plotly Data Viewer',
-            bundle='npms/plotly_viewer.js',
-            stylesheet='styles/plotly.css',
-            functions=[self.get_measurement_data],
-            signals=[
-                self.Signal.DATA_CHANGED,
-                self.Signal.SELECTION_CHANGED,
-            ],
-        )
-
-    def get_measurement_data(self):
-        # Fetch data from ZEISS INSPECT project
-        return {'x': [1, 2, 3], 'y': [10, 20, 30]}
-
-gom.run_api()
-```
-
-The JavaScript bundle renders into a ``<div id="root">`` element and can call
-``gom.bridge.get_measurement_data()`` to fetch data from the Python service.
-System signals are received as ``CustomEvent``s on ``window`` just like in the
-other view types.
-
-##### gom.api.extensions.views.CustomUtilityView.__init__
-
-```{py:function} gom.api.extensions.views.CustomUtilityView.__init__(self: Any, id: str, description: str, bundle: str, stylesheet: str, functions: List[Any], signals: List[str], properties: Dict[str, Any]): None
-
-:param id: Globally unique custom view id string. (REQUIRED)
-:type id: str
-:param description: Human readable name, will appear in menus etc. (REQUIRED)
-:type description: str
-:param bundle: Packages NPM bundle this custom view related on. (REQUIRED)
-:type bundle: str
-:param stylesheet: Path to the CSS stylesheet for this editor. (OPTIONAL, default: "")
-:type stylesheet: str
-:param functions: List of functions that can be called by the JavaScript renderer. (OPTIONAL, default: [])
-:type functions: List[Any]
-:param signals: List of signals that can be emitted by the JavaScript renderer. (OPTIONAL, default: [])
-:type signals: List[str]
-:param properties: Additional properties. (OPTIONAL, default: {})
-:type properties: Dict[str, Any]
-```
-
-Constructor
-
 #### gom.api.extensions.views.CustomView
 
 Abstract base class for all custom view types
 
 ``CustomView`` defines the common interface shared by `CustomCanvas`, `CustomEditor`
-and `CustomUtilityView`. It manages the registration of the view with the ZEISS
+and `CustomDataView`. It manages the registration of the view with the ZEISS
 INSPECT contribution system, wires up callable Python functions for the JavaScript
 bridge, and connects system signals.
 
@@ -5977,10 +5876,10 @@ classDiagram
     }
     class CustomCanvas
     class CustomEditor
-    class CustomUtilityView
+    class CustomDataView
     CustomView <|-- CustomCanvas
     CustomView <|-- CustomEditor
-    CustomView <|-- CustomUtilityView
+    CustomView <|-- CustomDataView
 ```
 
 **Events**
@@ -6026,7 +5925,7 @@ Identifier for SW signals that the view can be connected to
 
 :param id: Globally unique custom view id string (REQUIRED)
 :type id: str
-:param viewtype: Type of the custom view. Supported values are 'canvas', 'editor' and 'utility'. (REQUIRED)
+:param viewtype: Type of the custom view. Supported values are 'canvas', 'editor' and 'data'. (REQUIRED)
 :type viewtype: str
 :param description: Human readable name, will appear in menus etc. (REQUIRED)
 :type description: str
@@ -6084,11 +5983,6 @@ Deprecated alias for `CustomCanvas`. Use `CustomCanvas` instead.
 
 
 Deprecated alias for `CustomEditor`. Use `CustomEditor` instead.
-
-#### gom.api.extensions.views.ScriptedUtilityView
-
-
-Deprecated alias for `CustomUtilityView`. Use `CustomUtilityView` instead.
 
 #### gom.api.extensions.views.ScriptedView
 
@@ -8019,6 +7913,82 @@ type of the setting. For example, a `23` indicates that an integer is requested.
 Special non basic types are specified via the `type` field explicitly. For example, the file selector is configured
 if the `type` field has been set to `file`.
 
+The settings editor serializes the documented attributes and adjusts unsupported metadata automatically.
+
+**Display-only separators**
+
+Use `type: "separator"` to insert a horizontal separator between settings in the same preferences group. The
+required `name` is a unique layout identifier, not a value key. The optional `description` is shown as a heading and
+supports the same string or translatable-object representation as other setting descriptions; omit it or use an
+empty string for an unlabeled separator. Entry order follows the settings array within each parent group, and
+`visible: false` hides the separator. Separators are omitted from `gom.api.settings.list`; `gom.api.settings.get` and
+`set` do not accept them.
+
+```json
+{
+  "name": "database.connection_separator",
+  "type": "separator",
+  "description": {"text": "Connection", "id": "connection", "translatable": true}
+}
+```
+
+**Widget presentation**
+
+Some settings may have specific widget presentations defined to alter their appearance in the Preferences dialog.
+A widget presentation can be specified using the `"widget"` field.
+
+Available widget types:
+
+- `checkbox`: Displays a boolean setting as a checkbox
+- `slider`: Displays a bounded integer or decimal setting as a slider
+- `combo`: Displays a choice setting as a combo box
+- `radio_vertical`: Displays a choice setting as a vertical group of radio buttons
+- `radio_horizontal`: Displays a choice setting as a horizontal group of radio buttons
+
+The slider presentation is opt-in and leaves the setting's numeric configuration type and `gom.api.settings.get` /
+`set` values unchanged. It requires explicit finite `minimum` and `maximum` values, with `minimum < maximum`, a
+positive `step`, and an integer `digits` value from 0 through 15. Bounds and step must be exactly representable at
+the declared precision and fit the slider's signed 32-bit range; the default must be on a step increment from the
+minimum or equal to the maximum. The decimal scale is `10 ** digits`, and the step controls keyboard increments.
+Values between increments remain selectable when they fit the declared precision. Existing in-range values that
+are representable at the declared precision are not rounded to the step merely by opening or applying preferences.
+
+```json
+{
+  "name": "quality.threshold",
+  "description": "Threshold",
+  "value": 0.5,
+  "minimum": 0.0,
+  "maximum": 1.0,
+  "step": 0.1,
+  "digits": 1,
+  "widget": "slider"
+}
+```
+
+**Choice settings**
+
+Use `type: "choice"` with a string `value` containing the default choice ID and a non-empty `choices` array.
+Each choice has a unique, stable string `id` and a `label`, which may be a string or a translatable object with
+`text`, `id` and `translatable` fields. The default presentation is a combo box; `widget: "radio_vertical"` and
+`widget: "radio_horizontal"` select the corresponding radio-button arrangement. `gom.api.settings.get` and `set`
+use the choice ID, never the displayed label or an internal list index. A set to an undeclared ID raises an error.
+If an app removes a choice that is already saved, the saved ID is preserved and shown as unavailable until the user
+selects a declared choice.
+
+```json
+{
+  "name": "database.type",
+  "description": "Database type",
+  "type": "choice",
+  "value": "local",
+  "choices": [
+    {"id": "local", "label": {"text": "Local", "id": "db_local", "translatable": true}},
+    {"id": "remote", "label": {"text": "Remote", "id": "db_remote", "translatable": true}}
+  ]
+}
+```
+
 **File selector**
 
 The file selector provides a `mode` attribute in addition to the standard settings entry attributes. The `mode`
@@ -8033,6 +8003,32 @@ attribute determines what kind of files or directories can be selected.
 - `save_dir`: Existing directory with writing permissions
 - `exec`: Existing executable file
 
+A file setting may optionally define `filters`, a non-empty array of objects with a `label` and a non-empty
+`patterns` array. Labels may be plain strings or translatable objects with `text`, `id` and `translatable`; missing
+translations fall back to the source text. Patterns are not translated and must be `*` or simple extension globs
+such as `*.mdb` and `*.accdb`. Multiple patterns in one filter are shown together. No all-files filter is added
+automatically; use an explicit `*` pattern to offer one. Filters are supported for `any`, `new`, `load_file`,
+`load_files`, `save_file` and `exec`, but not for directory modes. The `mode` must be explicitly specified when
+filters are present.
+
+```json
+{
+  "name": "database.file",
+  "description": "Database file",
+  "type": "file",
+  "value": "",
+  "mode": "load_file",
+  "filters": [
+    {"label": {"text": "Database files", "id": "database_files", "translatable": true},
+     "patterns": ["*.mdb", "*.accdb"]}
+  ]
+}
+```
+
+Filters only affect the browse dialog. They do not validate typed or pasted paths, values passed through
+`gom.api.settings.set`, file existence, or extensions after selection. Omitting `filters` preserves the existing
+file-picker behavior.
+
 ### gom.api.settings.get
 
 ```{py:function} gom.api.settings.get(key: str): Any
@@ -8046,7 +8042,7 @@ Read value from application settings
 ```
 
 This function reads a value from the application settings. The value is referenced by a key. Supported value types
-are integer, double, string and bool.
+are integer, double, string, bool and choice IDs. Choice settings return their stable string IDs.
 
 **Example**
 
@@ -8100,10 +8096,11 @@ Write value into application settings
 :type key: str
 :param value: Value to be written
 :type value: Any
+:throws: Exception if the key does not exist or a choice ID is not declared by the app.
 ```
 
 This function writes a value into the application settings. The value is referenced by a key. Supported value types
-are integer, double, string and bool.
+are integer, double, string, bool and choice IDs. Choice settings accept only IDs declared in the app manifest.
 
 **Example**
 
