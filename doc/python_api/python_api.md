@@ -2267,7 +2267,90 @@ See the `Plane` element for the formats of the plane object.
 #### gom.api.extensions.actuals.CustomActual
 
 
-This class is the base class for all custom actuals
+This class is the base class for all custom actuals.
+
+**Using a point selection**
+
+Pass `point_selection=True` in the class definition to use selected mesh or point-cloud geometry.
+Subclasses inherit this setting unless they explicitly override it. The default is `False`.
+The command captures the user's visible selection when creation starts. It stores the native
+selection definition, not the evaluated geometry. Editing or recalculating the created element
+uses that definition and evaluates it in the same way as native commands.
+As with native creation commands, successful creation clears the captured viewport selection.
+
+Read `context.point_selection` in `compute()` to evaluate the definition for the calculation
+stage. The result is a list of blocks; a source can have more than one block. Each block contains:
+
+- `source`: The `gom.Item` identifying the concrete actual or nominal source element.
+  A selection on a part can contribute blocks from several elements.
+- `kind`: `"mesh"` or `"point_cloud"`.
+- `points`: An `(N, 3)` NumPy array of `float64` positions in the calculation coordinate system
+  (the same frame as in native cylinder fitting, with the calculation stage's transformation).
+- `normals`: An `(N, 3)` NumPy array of `float32` vertex normals in that frame, or `None` if the
+  source does not supply normals for every returned vertex. Normals are not recomputed from the
+  subset of triangles.
+- `triangles`: An `(M, 3)` NumPy array of `uint32` indices into `points` and `normals`.
+  Only valid triangles with all three corners selected and valid are returned. `M` can be zero.
+  For point clouds, `triangles` is `None`.
+
+For example, a single mesh block can look like this (`source_item` represents the returned
+`gom.Item` for the source element):
+
+```python
+{
+    'source': source_item,
+    'kind': 'mesh',
+    'points': np.array([[1.0, 2.0, 3.0],
+                        [4.0, 5.0, 6.0],
+                        [7.0, 8.0, 9.0]], dtype=np.float64),
+    'normals': np.array([[0.0, 0.0, 1.0],
+                         [0.0, 0.0, 1.0],
+                         [0.0, 0.0, 1.0]], dtype=np.float32),
+    'triangles': np.array([[0, 1, 2]], dtype=np.uint32),
+}
+```
+
+A point-cloud block has no triangle topology; its `triangles` value is `None`:
+
+```python
+{
+    'source': source_item,
+    'kind': 'point_cloud',
+    'points': np.array([[1.0, 2.0, 3.0],
+                        [4.0, 5.0, 6.0]], dtype=np.float64),
+    'normals': None,
+    'triangles': None,
+}
+```
+
+The arrays require NumPy and are independent of the source geometry. Consecutive reads in the
+same stage reuse the packed geometry during a compute invocation. Keep the returned value for
+repeated Python use to avoid transferring the arrays again. No geometry is evaluated when
+the property is not read.
+The command rejects non-reproducible selections. Reading the property reports native
+selection errors, unsupported geometry, or a result with no valid points.
+
+```python
+import gom
+import numpy as np
+from gom.api.extensions.actuals import Point
+
+@gom.apicontribution
+class SelectedMeshCenter(Point, point_selection=True):
+    def __init__(self):
+        super().__init__('example.selected_mesh_center', 'Selected mesh center')
+
+    def dialog(self, context, args):
+        return args
+
+    def compute(self, context, values):
+        points = np.concatenate([block['points'] for block in context.point_selection])
+        return {'value': points.mean(axis=0).tolist()}
+```
+
+Create the point selection before calling `gom.script.customelements.create_actual`.
+The command records the same arguments as for other custom actuals; the selection
+is stored in the element's creation dependencies.
 
 ##### gom.api.extensions.actuals.CustomActual.__init__
 
@@ -2981,6 +3064,11 @@ def compute (self, context, values):
         "volume_element":      volume
     }
 ```
+
+#### gom.api.extensions.actuals._InheritPointSelection
+
+
+Sentinel for an omitted ``point_selection`` option, distinct from explicit ``False``.
 
 ### gom.api.extensions.collectors
 
