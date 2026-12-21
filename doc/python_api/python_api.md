@@ -2267,7 +2267,90 @@ See the `Plane` element for the formats of the plane object.
 #### gom.api.extensions.actuals.CustomActual
 
 
-This class is the base class for all custom actuals
+This class is the base class for all custom actuals.
+
+**Using a point selection**
+
+Pass `point_selection=True` in the class definition to use selected mesh or point-cloud geometry.
+Subclasses inherit this setting unless they explicitly override it. The default is `False`.
+The command captures the user's visible selection when creation starts. It stores the native
+selection definition, not the evaluated geometry. Editing or recalculating the created element
+uses that definition and evaluates it in the same way as native commands.
+As with native creation commands, successful creation clears the captured viewport selection.
+
+Read `context.point_selection` in `compute()` to evaluate the definition for the calculation
+stage. The result is a list of blocks; a source can have more than one block. Each block contains:
+
+- `source`: The `gom.Item` identifying the concrete actual or nominal source element.
+  A selection on a part can contribute blocks from several elements.
+- `kind`: `"mesh"` or `"point_cloud"`.
+- `points`: An `(N, 3)` NumPy array of `float64` positions in the calculation coordinate system
+  (the same frame as in native cylinder fitting, with the calculation stage's transformation).
+- `normals`: An `(N, 3)` NumPy array of `float32` vertex normals in that frame, or `None` if the
+  source does not supply normals for every returned vertex. Normals are not recomputed from the
+  subset of triangles.
+- `triangles`: An `(M, 3)` NumPy array of `uint32` indices into `points` and `normals`.
+  Only valid triangles with all three corners selected and valid are returned. `M` can be zero.
+  For point clouds, `triangles` is `None`.
+
+For example, a single mesh block can look like this (`source_item` represents the returned
+`gom.Item` for the source element):
+
+```python
+{
+    'source': source_item,
+    'kind': 'mesh',
+    'points': np.array([[1.0, 2.0, 3.0],
+                        [4.0, 5.0, 6.0],
+                        [7.0, 8.0, 9.0]], dtype=np.float64),
+    'normals': np.array([[0.0, 0.0, 1.0],
+                         [0.0, 0.0, 1.0],
+                         [0.0, 0.0, 1.0]], dtype=np.float32),
+    'triangles': np.array([[0, 1, 2]], dtype=np.uint32),
+}
+```
+
+A point-cloud block has no triangle topology; its `triangles` value is `None`:
+
+```python
+{
+    'source': source_item,
+    'kind': 'point_cloud',
+    'points': np.array([[1.0, 2.0, 3.0],
+                        [4.0, 5.0, 6.0]], dtype=np.float64),
+    'normals': None,
+    'triangles': None,
+}
+```
+
+The arrays require NumPy and are independent of the source geometry. Consecutive reads in the
+same stage reuse the packed geometry during a compute invocation. Keep the returned value for
+repeated Python use to avoid transferring the arrays again. No geometry is evaluated when
+the property is not read.
+The command rejects non-reproducible selections. Reading the property reports native
+selection errors, unsupported geometry, or a result with no valid points.
+
+```python
+import gom
+import numpy as np
+from gom.api.extensions.actuals import Point
+
+@gom.apicontribution
+class SelectedMeshCenter(Point, point_selection=True):
+    def __init__(self):
+        super().__init__('example.selected_mesh_center', 'Selected mesh center')
+
+    def dialog(self, context, args):
+        return args
+
+    def compute(self, context, values):
+        points = np.concatenate([block['points'] for block in context.point_selection])
+        return {'value': points.mean(axis=0).tolist()}
+```
+
+Create the point selection before calling `gom.script.customelements.create_actual`.
+The command records the same arguments as for other custom actuals; the selection
+is stored in the element's creation dependencies.
 
 ##### gom.api.extensions.actuals.CustomActual.__init__
 
@@ -2981,6 +3064,11 @@ def compute (self, context, values):
         "volume_element":      volume
     }
 ```
+
+#### gom.api.extensions.actuals._InheritPointSelection
+
+
+Sentinel for an omitted ``point_selection`` option, distinct from explicit ``False``.
 
 ### gom.api.extensions.collectors
 
@@ -4613,7 +4701,7 @@ a logical unit.
 | **What they create** | A single element with computed values (point coordinates, surface mesh, etc.) | A sequence of regular elements grouped under a leading element |
 | **Computation** | ``compute()`` / ``compute_stage()`` returns geometry data for one element | ``create()`` calls multiple ``gom.script.*`` creation commands and returns the list of created elements |
 | **Recalculation** | Managed by the recalculation engine; ``compute()`` is called automatically when inputs change | Elements created by the sequence are regular elements and are recalculated individually by the standard engine |
-| **Editing** | Re-opens the element's dialog and calls ``compute()`` again | Re-opens the sequence dialog and calls ``edit()`` to adjust the existing elements |
+| **Editing** | Re-opens the element's dialog and calls ``compute()`` again | Re-opens the sequence dialog and calls ``edit()`` to adjust elements or change sequence membership |
 
 **Lifecycle of a custom sequence**
 
@@ -4631,8 +4719,9 @@ a logical unit.
    sequence framework has no further involvement in their recalculation.
 
 4. **Edit (whole sequence)** — When the user edits the leading element, the ``edit()`` method is
-   called. It receives the current elements and the creation arguments and uses
-   ``gom.script.sys.edit_creation_parameters()`` to adjust the existing elements.
+   called. It receives the current elements and the creation arguments. It can edit existing
+   elements or use standard creation and deletion commands to change which children belong
+   to the sequence.
 
 5. **Edit (single child)** — When the user edits a child element individually (if
    ``edit_child_elements_separately`` is ``True``), the child's native edit dialog opens. After the
@@ -4829,8 +4918,8 @@ it only manages the grouping and coordinated editing.
 The function must return a dictionary with two keys:
 
 - ``elements`` — A list of all created elements (including the leading element), in the
-  order they were created. This order is preserved and used later in ``edit()`` and
-  ``on_edited()`` to identify elements by position.
+  order they were created. ``edit()`` and ``on_edited()`` use this order until ``edit()``
+  returns an updated list.
 
 - ``leading`` — The leading element of the sequence. This element represents the whole
   sequence: editing it opens the sequence dialog, deleting it removes the entire sequence.
@@ -4874,27 +4963,36 @@ def create(self, context, name, args):
 
 :param context: Script context object containing execution-related parameters
 :type context: Any
-:param elements: List of current sequence elements, in the same order as returned by ``create()``
+:param elements: Current sequence elements, in the order last returned by ``create()`` or ``edit()``
 :type elements: Any
-:param args: Current creation arguments (from the dialog or from ``on_edited()``)
+:param args: Current creation arguments
 :type args: Any
+:return: Updated ordered element list, or ``None`` to preserve membership
+:rtype: None
 ```
 
 Called to edit an existing custom sequence
 
-This function is invoked when the user edits the sequence — either by editing the leading element
-directly, or by editing a child element when ``edit_child_elements_separately`` is ``False``. It
-also serves as the re-application function after ``on_edited()`` returns updated creation arguments.
+ZEISS INSPECT calls this function when the user chooses **Edit** on the leading element,
+or on a child when ``edit_child_elements_separately`` is ``False``.
 
-The function receives the current sequence elements in the same order as originally returned by
-``create()``, together with the (possibly updated) creation arguments. It must reconfigure the
-existing elements accordingly using ``gom.script.sys.edit_creation_parameters()``.
+Keep the existing ``edit()`` logic for children that stay in the sequence. Use
+``gom.script.sys.edit_creation_parameters()`` only if the callback needs to update a
+retained child's creation parameters. It is not required to change membership, and
+the user does not need to call it to edit the sequence.
 
-**Important:** This function modifies *existing* elements — it does not create new ones. The
-elements are the same objects that were originally created by ``create()``. Use
-``gom.script.sys.edit_creation_parameters()`` to change their parameters.
+To change membership, create new children with regular creation commands and explicitly
+delete removed children with ``gom.script.cad.delete_element()``. Return the complete ordered
+list of remaining and new elements, including the original leading element exactly once.
+Do not delete or replace the leading element, or add an element that belongs to another
+sequence. Omitting a child from the returned list does not delete it. Return ``None``
+when membership and order are unchanged.
 
-Example:
+The callback can run repeatedly as dialog values change. Use the current list, rather than
+assuming the original layout, when deciding what to create or delete. This callback is not
+run during regular recalculation.
+
+**Example: Update an existing child**
 
 ```python
 def edit(self, context, elements, args):
@@ -4909,6 +5007,33 @@ def edit(self, context, elements, args):
         element=POINT_2,
         point={'point': gom.Vec3d(distance, 0.0, 0.0)})
 ```
+
+**Example: Add or remove an optional child**
+
+This example starts with the same two points and leading distance as the example above.
+The dialog provides an initially unchecked ``add_point`` checkbox. The optional point
+is independent: the leading distance still uses only the first two points.
+
+```python
+def edit(self, context, elements, args):
+    _, _, leading, *optional_points = elements
+    add_point = args.get('add_point', False)
+
+    if add_point and not optional_points:
+        point = gom.script.primitive.create_point(
+            name=self.generate_element_name(leading.name, 'Optional point'),
+            point={'point': gom.Vec3d(0.0, 10.0, 0.0)})
+        return [*elements, point]
+
+    if not add_point and optional_points:
+        gom.script.cad.delete_element(elements=optional_points)
+        return elements[:3]
+
+    return None
+```
+
+To combine both examples, update the retained child before the membership checks so
+that its parameters are applied even when the callback returns a new list.
 
 ##### gom.api.extensions.sequence.CustomSequence.generate_element_name
 
@@ -5043,7 +5168,7 @@ for e in elements:
 :type context: Any
 :param args: Current creation arguments of the sequence (as originally passed to ``create()``)
 :type args: Any
-:param parameters: List of edited parameters for each sequence element (in creation order). Each entry is either ``None`` (element was not edited) or a dictionary of changed parameters.
+:param parameters: List of edited parameters for each element (in the current sequence order). Each entry is either ``None`` (element was not edited) or a dictionary of changed parameters.
 :type parameters: Any
 :return: Updated creation arguments dictionary. These will be passed to ``edit()`` to re-apply the sequence.
 :rtype: None
@@ -5059,7 +5184,7 @@ update its creation arguments accordingly.
 
 1. The user edits a child element individually (e.g., moves a point).
 2. ZEISS INSPECT calls ``on_edited()`` with the current sequence creation arguments and a list of
-   edited parameters — one entry per sequence element, in creation order.
+   edited parameters — one entry per sequence element, in the current sequence order.
 3. For each element, the corresponding entry in ``parameters`` is either ``None`` (if that element
    was not edited) or a dictionary of the changed parameters.
 4. The function inspects the changed parameters, computes updated creation arguments, and returns
@@ -5073,7 +5198,7 @@ Example:
 
 ```python
 def on_edited(self, context, args, parameters):
-    # 'parameters' has one entry per element, in create() order.
+    # 'parameters' has one entry per element, in the current sequence order.
     # An entry is None if that element was not edited.
     POINT_1_PARAMS, POINT_2_PARAMS, DISTANCE_PARAMS = parameters
 
