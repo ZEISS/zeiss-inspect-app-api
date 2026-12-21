@@ -938,6 +938,40 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 
 </section>
 
+<section id="getscript">
+<div id="getscript" class="example-block-even">
+<h3>GetScript — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/My App/doc/Documentation.md">view</a> 
+<a class="headerlink" href="#getscript" title="Link to this heading"></a></h3>
+
+
+:Description:
+    Get path and filename of a script
+
+:Required Software:
+    ZEISS INSPECT 2026 Service Pack 3
+
+
+</div>
+
+</section>
+
+<section id="pyside6setup">
+<div id="pyside6setup" class="example-block-odd">
+<h3>PySide6Setup — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/My App_1/doc/Documentation.md">view</a> 
+<a class="headerlink" href="#pyside6setup" title="Link to this heading"></a></h3>
+
+
+:Description:
+    
+
+:Required Software:
+    ZEISS INSPECT 2027
+
+
+</div>
+
+</section>
+
 <section id="pointpixeltransformations">
 <div id="pointpixeltransformations" class="example-block-even">
 <h3>PointPixelTransformations — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/PointPixelTransformations/doc/Documentation.md">view</a>  / <a class="reference external" href="https://software-store.zeiss.com/products/apps/point-pixel-transformations">download</a>
@@ -980,8 +1014,27 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 
 </section>
 
+<section id="pyside6setup">
+<div id="pyside6setup" class="example-block-even">
+<h3>PySide6Setup — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/PySide6Setup/doc/Documentation.md">view</a> 
+<a class="headerlink" href="#pyside6setup" title="Link to this heading"></a></h3>
+
+
+:Description:
+    Example demonstrating how to run a PySide6 GUI using wheels from the ZEISS INSPECT wheel cache
+
+:Required Software:
+    ZEISS INSPECT 2027
+
+:Tags:
+    <a href="#PySide6">![Static Badge](https://img.shields.io/badge/PySide6-blue)</a> <a href="#Qt">![Static Badge](https://img.shields.io/badge/Qt-blue)</a> <a href="#GUI">![Static Badge](https://img.shields.io/badge/GUI-blue)</a> 
+
+</div>
+
+</section>
+
 <section id="pytesttemplate">
-<div id="pytesttemplate" class="example-block-even">
+<div id="pytesttemplate" class="example-block-odd">
 <h3>PytestTemplate — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/PytestTemplate/doc/Documentation.md">view</a> 
 <a class="headerlink" href="#pytesttemplate" title="Link to this heading"></a></h3>
 
@@ -1003,7 +1056,7 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 </section>
 
 <section id="pywin32example">
-<div id="pywin32example" class="example-block-odd">
+<div id="pywin32example" class="example-block-even">
 <h3>Pywin32Example — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/Pywin32Example/doc/Documentation.md">view</a> 
 <a class="headerlink" href="#pywin32example" title="Link to this heading"></a></h3>
 
@@ -1022,7 +1075,7 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 </section>
 
 <section id="sqlexample">
-<div id="sqlexample" class="example-block-even">
+<div id="sqlexample" class="example-block-odd">
 <h3>SQLExample — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/SQLExample/doc/Documentation.md">view</a> 
 <a class="headerlink" href="#sqlexample" title="Link to this heading"></a></h3>
 
@@ -1041,7 +1094,7 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 </section>
 
 <section id="serviceexample">
-<div id="serviceexample" class="example-block-odd">
+<div id="serviceexample" class="example-block-even">
 <h3>ServiceExample — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/ServiceExample/doc/Documentation.md">view</a>  / <a class="reference external" href="https://software-store.zeiss.com/products/apps/service-example">download</a>
 <a class="headerlink" href="#serviceexample" title="Link to this heading"></a></h3>
 
@@ -1063,7 +1116,7 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 </section>
 
 <section id="settingsapi">
-<div id="settingsapi" class="example-block-even">
+<div id="settingsapi" class="example-block-odd">
 <h3>SettingsAPI — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/SettingsAPI/doc/Documentation.md">view</a>  / <a class="reference external" href="https://software-store.zeiss.com/products/apps/settings-api">download</a>
 <a class="headerlink" href="#settingsapi" title="Link to this heading"></a></h3>
 
@@ -1085,7 +1138,7 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 </section>
 
 <section id="textdetection">
-<div id="textdetection" class="example-block-odd">
+<div id="textdetection" class="example-block-even">
 <h3>TextDetection — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/TextDetection/doc/Documentation.md">view</a> 
 <a class="headerlink" href="#textdetection" title="Link to this heading"></a></h3>
 
@@ -1104,7 +1157,7 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 </section>
 
 <section id="workflowassistants">
-<div id="workflowassistants" class="example-block-even">
+<div id="workflowassistants" class="example-block-odd">
 <h3>WorkflowAssistants — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/WorkflowAssistants/doc/Documentation.md">view</a>  / <a class="reference external" href="https://software-store.zeiss.com/products/apps/workflow-assistants">download</a>
 <a class="headerlink" href="#workflowassistants" title="Link to this heading"></a></h3>
 
@@ -1126,7 +1179,7 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 </section>
 
 <section id="workspace">
-<div id="workspace" class="example-block-odd">
+<div id="workspace" class="example-block-even">
 <h3>Workspace — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/Workspace/doc/Documentation.md">view</a>  / <a class="reference external" href="https://software-store.zeiss.com/products/apps/workspace">download</a>
 <a class="headerlink" href="#workspace" title="Link to this heading"></a></h3>
 
@@ -1739,6 +1792,21 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 [Download Example Projects App](https://software-store.zeiss.com/products/apps/example-projects)
 
 ## Tag Index
+
+<a name="GUI"></a>![Static Badge](https://img.shields.io/badge/GUI-blue)
+
+* <a href="#pyside6setup">PySide6Setup</a>
+
+
+<a name="PySide6"></a>![Static Badge](https://img.shields.io/badge/PySide6-blue)
+
+* <a href="#pyside6setup">PySide6Setup</a>
+
+
+<a name="Qt"></a>![Static Badge](https://img.shields.io/badge/Qt-blue)
+
+* <a href="#pyside6setup">PySide6Setup</a>
+
 
 <a name="api"></a>![Static Badge](https://img.shields.io/badge/api-blue)
 
