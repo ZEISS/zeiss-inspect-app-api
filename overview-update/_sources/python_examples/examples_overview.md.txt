@@ -938,40 +938,6 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 
 </section>
 
-<section id="getscript">
-<div id="getscript" class="example-block-even">
-<h3>GetScript — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/My App/doc/Documentation.md">view</a> 
-<a class="headerlink" href="#getscript" title="Link to this heading"></a></h3>
-
-
-:Description:
-    Get path and filename of a script
-
-:Required Software:
-    ZEISS INSPECT 2026 Service Pack 3
-
-
-</div>
-
-</section>
-
-<section id="pyside6setup">
-<div id="pyside6setup" class="example-block-odd">
-<h3>PySide6Setup — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/My App_1/doc/Documentation.md">view</a> 
-<a class="headerlink" href="#pyside6setup" title="Link to this heading"></a></h3>
-
-
-:Description:
-    
-
-:Required Software:
-    ZEISS INSPECT 2027
-
-
-</div>
-
-</section>
-
 <section id="pointpixeltransformations">
 <div id="pointpixeltransformations" class="example-block-even">
 <h3>PointPixelTransformations — <a class="reference external" href="https://github.com/ZEISS/zeiss-inspect-app-examples/blob/main/AppExamples/misc/PointPixelTransformations/doc/Documentation.md">view</a>  / <a class="reference external" href="https://software-store.zeiss.com/products/apps/point-pixel-transformations">download</a>
@@ -1022,6 +988,9 @@ Users may utilize these examples at their own risk, and ZEISS assumes no liabili
 
 :Description:
     Example demonstrating how to run a PySide6 GUI using wheels from the ZEISS INSPECT wheel cache
+
+:References:
+    [HowTo](https://zeiss.github.io/zeiss-inspect-app-api/2027/howtos/using_gui_libraries/using_gui_libraries.html)
 
 :Required Software:
     ZEISS INSPECT 2027
