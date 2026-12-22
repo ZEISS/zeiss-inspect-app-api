@@ -601,6 +601,7 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-actuals-volumeregion">gom.api.extensions.actuals.VolumeRegion</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-actuals-volumesection">gom.api.extensions.actuals.VolumeSection</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-actuals-volumesegmentation">gom.api.extensions.actuals.VolumeSegmentation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#gom-api-extensions-actuals-inheritpointselection">gom.api.extensions.actuals._InheritPointSelection</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#gom-api-extensions-collectors">gom.api.extensions.collectors</a><ul>
@@ -3600,7 +3601,81 @@ actuals in the ZEISS INSPECT software and will enable the user to create script 
 </section>
 <section id="gom-api-extensions-actuals-customactual">
 <h4>gom.api.extensions.actuals.CustomActual<a class="headerlink" href="#gom-api-extensions-actuals-customactual" title="Link to this heading"></a></h4>
-<p>This class is the base class for all custom actuals</p>
+<p>This class is the base class for all custom actuals.</p>
+<p><strong>Using a point selection</strong></p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">point_selection=True</span></code> in the class definition to use selected mesh or point-cloud geometry.
+Subclasses inherit this setting unless they explicitly override it. The default is <code class="docutils literal notranslate"><span class="pre">False</span></code>.
+The command captures the user’s visible selection when creation starts. It stores the native
+selection definition, not the evaluated geometry. Editing or recalculating the created element
+uses that definition and evaluates it in the same way as native commands.
+As with native creation commands, successful creation clears the captured viewport selection.</p>
+<p>Read <code class="docutils literal notranslate"><span class="pre">context.point_selection</span></code> in <code class="docutils literal notranslate"><span class="pre">compute()</span></code> to evaluate the definition for the calculation
+stage. The result is a list of blocks; a source can have more than one block. Each block contains:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">source</span></code>: The <code class="docutils literal notranslate"><span class="pre">gom.Item</span></code> identifying the concrete actual or nominal source element.
+A selection on a part can contribute blocks from several elements.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">kind</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;mesh&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;point_cloud&quot;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">points</span></code>: An <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">3)</span></code> NumPy array of <code class="docutils literal notranslate"><span class="pre">float64</span></code> positions in the calculation coordinate system
+(the same frame as in native cylinder fitting, with the calculation stage’s transformation).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">normals</span></code>: An <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">3)</span></code> NumPy array of <code class="docutils literal notranslate"><span class="pre">float32</span></code> vertex normals in that frame, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if the
+source does not supply normals for every returned vertex. Normals are not recomputed from the
+subset of triangles.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">triangles</span></code>: An <code class="docutils literal notranslate"><span class="pre">(M,</span> <span class="pre">3)</span></code> NumPy array of <code class="docutils literal notranslate"><span class="pre">uint32</span></code> indices into <code class="docutils literal notranslate"><span class="pre">points</span></code> and <code class="docutils literal notranslate"><span class="pre">normals</span></code>.
+Only valid triangles with all three corners selected and valid are returned. <code class="docutils literal notranslate"><span class="pre">M</span></code> can be zero.
+For point clouds, <code class="docutils literal notranslate"><span class="pre">triangles</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+</ul>
+<p>For example, a single mesh block can look like this (<code class="docutils literal notranslate"><span class="pre">source_item</span></code> represents the returned
+<code class="docutils literal notranslate"><span class="pre">gom.Item</span></code> for the source element):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s1">'source'</span><span class="p">:</span> <span class="n">source_item</span><span class="p">,</span>
+    <span class="s1">'kind'</span><span class="p">:</span> <span class="s1">'mesh'</span><span class="p">,</span>
+    <span class="s1">'points'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span>
+                        <span class="p">[</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">6.0</span><span class="p">],</span>
+                        <span class="p">[</span><span class="mf">7.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">,</span> <span class="mf">9.0</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
+    <span class="s1">'normals'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+                         <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+                         <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span>
+    <span class="s1">'triangles'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint32</span><span class="p">),</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>A point-cloud block has no triangle topology; its <code class="docutils literal notranslate"><span class="pre">triangles</span></code> value is <code class="docutils literal notranslate"><span class="pre">None</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s1">'source'</span><span class="p">:</span> <span class="n">source_item</span><span class="p">,</span>
+    <span class="s1">'kind'</span><span class="p">:</span> <span class="s1">'point_cloud'</span><span class="p">,</span>
+    <span class="s1">'points'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span>
+                        <span class="p">[</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">6.0</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
+    <span class="s1">'normals'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s1">'triangles'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The arrays require NumPy and are independent of the source geometry. Consecutive reads in the
+same stage reuse the packed geometry during a compute invocation. Keep the returned value for
+repeated Python use to avoid transferring the arrays again. No geometry is evaluated when
+the property is not read.
+The command rejects non-reproducible selections. Reading the property reports native
+selection errors, unsupported geometry, or a result with no valid points.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gom</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gom.api.extensions.actuals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Point</span>
+
+<span class="nd">@gom</span><span class="o">.</span><span class="n">apicontribution</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SelectedMeshCenter</span><span class="p">(</span><span class="n">Point</span><span class="p">,</span> <span class="n">point_selection</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s1">'example.selected_mesh_center'</span><span class="p">,</span> <span class="s1">'Selected mesh center'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">dialog</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">args</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
+        <span class="n">points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">block</span><span class="p">[</span><span class="s1">'points'</span><span class="p">]</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">point_selection</span><span class="p">])</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s1">'value'</span><span class="p">:</span> <span class="n">points</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()}</span>
+</pre></div>
+</div>
+<p>Create the point selection before calling <code class="docutils literal notranslate"><span class="pre">gom.script.customelements.create_actual</span></code>.
+The command records the same arguments as for other custom actuals; the selection
+is stored in the element’s creation dependencies.</p>
 <section id="gom-api-extensions-actuals-customactual-init">
 <h5>gom.api.extensions.actuals.CustomActual.<strong>init</strong><a class="headerlink" href="#gom-api-extensions-actuals-customactual-init" title="Link to this heading"></a></h5>
 <dl class="py function">
@@ -4208,6 +4283,10 @@ Note that the NumPy shape convention is <code class="docutils literal notranslat
     <span class="p">}</span>
 </pre></div>
 </div>
+</section>
+<section id="gom-api-extensions-actuals-inheritpointselection">
+<h4>gom.api.extensions.actuals._InheritPointSelection<a class="headerlink" href="#gom-api-extensions-actuals-inheritpointselection" title="Link to this heading"></a></h4>
+<p>Sentinel for an omitted <code class="docutils literal notranslate"><span class="pre">point_selection</span></code> option, distinct from explicit <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p>
 </section>
 </section>
 <section id="gom-api-extensions-collectors">
@@ -5793,7 +5872,7 @@ a logical unit.</p>
 </tr>
 <tr class="row-even"><td><p><strong>Editing</strong></p></td>
 <td><p>Re-opens the element’s dialog and calls <code class="docutils literal notranslate"><span class="pre">compute()</span></code> again</p></td>
-<td><p>Re-opens the sequence dialog and calls <code class="docutils literal notranslate"><span class="pre">edit()</span></code> to adjust the existing elements</p></td>
+<td><p>Re-opens the sequence dialog and calls <code class="docutils literal notranslate"><span class="pre">edit()</span></code> to adjust elements or change sequence membership</p></td>
 </tr>
 </tbody>
 </table>
@@ -5810,8 +5889,9 @@ regular ZEISS INSPECT element. They participate in the dependency graph like any
 they have recalculation dependencies, can be inspected, appear in reports, etc. The custom
 sequence framework has no further involvement in their recalculation.</p></li>
 <li><p><strong>Edit (whole sequence)</strong> — When the user edits the leading element, the <code class="docutils literal notranslate"><span class="pre">edit()</span></code> method is
-called. It receives the current elements and the creation arguments and uses
-<code class="docutils literal notranslate"><span class="pre">gom.script.sys.edit_creation_parameters()</span></code> to adjust the existing elements.</p></li>
+called. It receives the current elements and the creation arguments. It can edit existing
+elements or use standard creation and deletion commands to change which children belong
+to the sequence.</p></li>
 <li><p><strong>Edit (single child)</strong> — When the user edits a child element individually (if
 <code class="docutils literal notranslate"><span class="pre">edit_child_elements_separately</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code>), the child’s native edit dialog opens. After the
 edit, <code class="docutils literal notranslate"><span class="pre">on_edited()</span></code> is called so the sequence can react to the change and propagate new
@@ -6000,8 +6080,8 @@ it only manages the grouping and coordinated editing.</p>
 <p>The function must return a dictionary with two keys:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">elements</span></code> — A list of all created elements (including the leading element), in the
-order they were created. This order is preserved and used later in <code class="docutils literal notranslate"><span class="pre">edit()</span></code> and
-<code class="docutils literal notranslate"><span class="pre">on_edited()</span></code> to identify elements by position.</p></li>
+order they were created. <code class="docutils literal notranslate"><span class="pre">edit()</span></code> and <code class="docutils literal notranslate"><span class="pre">on_edited()</span></code> use this order until <code class="docutils literal notranslate"><span class="pre">edit()</span></code>
+returns an updated list.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">leading</span></code> — The leading element of the sequence. This element represents the whole
 sequence: editing it opens the sequence dialog, deleting it removes the entire sequence.</p></li>
 </ul>
@@ -6044,24 +6124,36 @@ name widget).</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>context</strong> (<em>Any</em>) – Script context object containing execution-related parameters</p></li>
-<li><p><strong>elements</strong> (<em>Any</em>) – List of current sequence elements, in the same order as returned by <code class="docutils literal notranslate"><span class="pre">create()</span></code></p></li>
-<li><p><strong>args</strong> (<em>Any</em>) – Current creation arguments (from the dialog or from <code class="docutils literal notranslate"><span class="pre">on_edited()</span></code>)</p></li>
+<li><p><strong>elements</strong> (<em>Any</em>) – Current sequence elements, in the order last returned by <code class="docutils literal notranslate"><span class="pre">create()</span></code> or <code class="docutils literal notranslate"><span class="pre">edit()</span></code></p></li>
+<li><p><strong>args</strong> (<em>Any</em>) – Current creation arguments</p></li>
 </ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Updated ordered element list, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to preserve membership</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
 </dd>
 </dl>
 </dd></dl>
 
 <p>Called to edit an existing custom sequence</p>
-<p>This function is invoked when the user edits the sequence — either by editing the leading element
-directly, or by editing a child element when <code class="docutils literal notranslate"><span class="pre">edit_child_elements_separately</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code>. It
-also serves as the re-application function after <code class="docutils literal notranslate"><span class="pre">on_edited()</span></code> returns updated creation arguments.</p>
-<p>The function receives the current sequence elements in the same order as originally returned by
-<code class="docutils literal notranslate"><span class="pre">create()</span></code>, together with the (possibly updated) creation arguments. It must reconfigure the
-existing elements accordingly using <code class="docutils literal notranslate"><span class="pre">gom.script.sys.edit_creation_parameters()</span></code>.</p>
-<p><strong>Important:</strong> This function modifies <em>existing</em> elements — it does not create new ones. The
-elements are the same objects that were originally created by <code class="docutils literal notranslate"><span class="pre">create()</span></code>. Use
-<code class="docutils literal notranslate"><span class="pre">gom.script.sys.edit_creation_parameters()</span></code> to change their parameters.</p>
-<p>Example:</p>
+<p>ZEISS INSPECT calls this function when the user chooses <strong>Edit</strong> on the leading element,
+or on a child when <code class="docutils literal notranslate"><span class="pre">edit_child_elements_separately</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p>
+<p>Keep the existing <code class="docutils literal notranslate"><span class="pre">edit()</span></code> logic for children that stay in the sequence. Use
+<code class="docutils literal notranslate"><span class="pre">gom.script.sys.edit_creation_parameters()</span></code> only if the callback needs to update a
+retained child’s creation parameters. It is not required to change membership, and
+the user does not need to call it to edit the sequence.</p>
+<p>To change membership, create new children with regular creation commands and explicitly
+delete removed children with <code class="docutils literal notranslate"><span class="pre">gom.script.cad.delete_element()</span></code>. Return the complete ordered
+list of remaining and new elements, including the original leading element exactly once.
+Do not delete or replace the leading element, or add an element that belongs to another
+sequence. Omitting a child from the returned list does not delete it. Return <code class="docutils literal notranslate"><span class="pre">None</span></code>
+when membership and order are unchanged.</p>
+<p>The callback can run repeatedly as dialog values change. Use the current list, rather than
+assuming the original layout, when deciding what to create or delete. This callback is not
+run during regular recalculation.</p>
+<p><strong>Example: Update an existing child</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">edit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">elements</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
 
     <span class="c1"># Unpack elements in the same order as returned by create()</span>
@@ -6075,6 +6167,29 @@ elements are the same objects that were originally created by <code class="docut
         <span class="n">point</span><span class="o">=</span><span class="p">{</span><span class="s1">'point'</span><span class="p">:</span> <span class="n">gom</span><span class="o">.</span><span class="n">Vec3d</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)})</span>
 </pre></div>
 </div>
+<p><strong>Example: Add or remove an optional child</strong></p>
+<p>This example starts with the same two points and leading distance as the example above.
+The dialog provides an initially unchecked <code class="docutils literal notranslate"><span class="pre">add_point</span></code> checkbox. The optional point
+is independent: the leading distance still uses only the first two points.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">edit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">elements</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">leading</span><span class="p">,</span> <span class="o">*</span><span class="n">optional_points</span> <span class="o">=</span> <span class="n">elements</span>
+    <span class="n">add_point</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'add_point'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">add_point</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">optional_points</span><span class="p">:</span>
+        <span class="n">point</span> <span class="o">=</span> <span class="n">gom</span><span class="o">.</span><span class="n">script</span><span class="o">.</span><span class="n">primitive</span><span class="o">.</span><span class="n">create_point</span><span class="p">(</span>
+            <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">generate_element_name</span><span class="p">(</span><span class="n">leading</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s1">'Optional point'</span><span class="p">),</span>
+            <span class="n">point</span><span class="o">=</span><span class="p">{</span><span class="s1">'point'</span><span class="p">:</span> <span class="n">gom</span><span class="o">.</span><span class="n">Vec3d</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)})</span>
+        <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="n">elements</span><span class="p">,</span> <span class="n">point</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">add_point</span> <span class="ow">and</span> <span class="n">optional_points</span><span class="p">:</span>
+        <span class="n">gom</span><span class="o">.</span><span class="n">script</span><span class="o">.</span><span class="n">cad</span><span class="o">.</span><span class="n">delete_element</span><span class="p">(</span><span class="n">elements</span><span class="o">=</span><span class="n">optional_points</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">elements</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p>To combine both examples, update the retained child before the membership checks so
+that its parameters are applied even when the callback returns a new list.</p>
 </section>
 <section id="gom-api-extensions-sequence-customsequence-generate-element-name">
 <h5>gom.api.extensions.sequence.CustomSequence.generate_element_name<a class="headerlink" href="#gom-api-extensions-sequence-customsequence-generate-element-name" title="Link to this heading"></a></h5>
@@ -6230,7 +6345,7 @@ includes the leading element itself.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>context</strong> (<em>Any</em>) – Script context object containing execution-related parameters</p></li>
 <li><p><strong>args</strong> (<em>Any</em>) – Current creation arguments of the sequence (as originally passed to <code class="docutils literal notranslate"><span class="pre">create()</span></code>)</p></li>
-<li><p><strong>parameters</strong> (<em>Any</em>) – List of edited parameters for each sequence element (in creation order). Each entry is either <code class="docutils literal notranslate"><span class="pre">None</span></code> (element was not edited) or a dictionary of changed parameters.</p></li>
+<li><p><strong>parameters</strong> (<em>Any</em>) – List of edited parameters for each element (in the current sequence order). Each entry is either <code class="docutils literal notranslate"><span class="pre">None</span></code> (element was not edited) or a dictionary of changed parameters.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -6250,7 +6365,7 @@ update its creation arguments accordingly.</p>
 <ol class="arabic simple">
 <li><p>The user edits a child element individually (e.g., moves a point).</p></li>
 <li><p>ZEISS INSPECT calls <code class="docutils literal notranslate"><span class="pre">on_edited()</span></code> with the current sequence creation arguments and a list of
-edited parameters — one entry per sequence element, in creation order.</p></li>
+edited parameters — one entry per sequence element, in the current sequence order.</p></li>
 <li><p>For each element, the corresponding entry in <code class="docutils literal notranslate"><span class="pre">parameters</span></code> is either <code class="docutils literal notranslate"><span class="pre">None</span></code> (if that element
 was not edited) or a dictionary of the changed parameters.</p></li>
 <li><p>The function inspects the changed parameters, computes updated creation arguments, and returns
@@ -6261,7 +6376,7 @@ sequence creation arguments remain unchanged after a child element edit, and <co
 with the original arguments.</p>
 <p>Example:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">on_edited</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">parameters</span><span class="p">):</span>
-    <span class="c1"># 'parameters' has one entry per element, in create() order.</span>
+    <span class="c1"># 'parameters' has one entry per element, in the current sequence order.</span>
     <span class="c1"># An entry is None if that element was not edited.</span>
     <span class="n">POINT_1_PARAMS</span><span class="p">,</span> <span class="n">POINT_2_PARAMS</span><span class="p">,</span> <span class="n">DISTANCE_PARAMS</span> <span class="o">=</span> <span class="n">parameters</span>
 
@@ -11112,7 +11227,7 @@ in the UI until the scope is left again.</p>
   <div class="footer">
     <a href="https://imprint.gom.com" target="_blank" rel="noopener noreferrer">Imprint</a>
   </div>
-  <jinja2.runtime.BlockReference object at 0x7f1be0a7a9e0>
+  <jinja2.runtime.BlockReference object at 0x7f066537b000>
 
 
 </footer>
